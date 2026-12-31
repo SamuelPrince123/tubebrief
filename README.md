@@ -46,7 +46,7 @@ The app is a normal Node web service, so it can be hosted for free on [Render](h
 
 ### 1. Put the project on GitHub
 
-If `youtube-analyzer` is not already inside a repository you want to use, make it its own repository (recommended, because `render.yaml` sits at its root):
+This copy is already published at **<https://github.com/SamuelPrince123/tubebrief>** — skip to step 2 to deploy it from there. To publish it under your own account instead, make `youtube-analyzer` its own repository (recommended, because `render.yaml` sits at its root):
 
 ```bash
 cd youtube-analyzer
