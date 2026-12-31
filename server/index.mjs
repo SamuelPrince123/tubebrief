@@ -9,6 +9,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractVideo, AppError } from './youtube.mjs';
+import { runProbe } from './probe.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -141,6 +142,12 @@ async function handleApi(req, res, url, context) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, { ...cors, 'Content-Length': '0' });
     res.end();
+    return;
+  }
+
+  if (url.pathname === '/api/_probe' && req.method === 'GET') {
+    const probe = await runProbe(url.searchParams.get('id') || 'jNQXAC9IVRw');
+    sendJson(res, 200, probe, cors);
     return;
   }
 
