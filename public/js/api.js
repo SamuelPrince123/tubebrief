@@ -1,16 +1,34 @@
-/** Browser-side client for the /api/transcript endpoint. */
+/**
+ * Browser-side client for transcript extraction.
+ *
+ * Order of attempts:
+ *   1. Public transcript mirrors directly from this browser (residential IP,
+ *      works on static hosts such as GitHub Pages and on Render).
+ *   2. The TubeBrief server's /api/transcript endpoint, when a backend is
+ *      reachable (local `npm start`, Render, or a custom API base in Settings).
+ *
+ * Add ?extract=server to the page URL to try the backend first, or
+ * ?extract=browser to use only mirrors.
+ */
 
-export class ApiError extends Error {
-  constructor(message, { code = 'UNKNOWN', status = 0, retryAfter = 0 } = {}) {
-    super(message);
-    this.name = 'ApiError';
-    this.code = code;
-    this.status = status;
-    this.retryAfter = retryAfter;
-  }
-}
+import { extractInBrowser } from './browser-extract.js';
+import { ApiError } from './errors.js';
+import { parseVideo } from './links.js';
+
+export { ApiError };
 
 const API_BASE_STORAGE_KEY = 'tubebrief.v1.apiBase';
+const EXTRACT_MODE_KEY = 'tubebrief.v1.extractMode';
+
+// Errors that describe the video itself, not a blocked/unreachable route.
+const DEFINITIVE_CODES = new Set([
+  'INVALID_URL',
+  'VIDEO_UNAVAILABLE',
+  'PRIVATE_VIDEO',
+  'AGE_RESTRICTED',
+  'LIVE_STREAM',
+  'NO_CAPTIONS',
+]);
 
 /** Resolve the backend base URL: query ?api=..., then saved setting, then same origin. */
 export function resolveApiBase() {
@@ -53,12 +71,65 @@ export function sanitizeBase(value) {
   return String(value ?? '').trim().replace(/\/+$/, '');
 }
 
+/** 'auto' (mirrors, then server), 'browser' (mirrors only) or 'server' (backend first). */
+function resolveExtractMode() {
+  try {
+    const fromQuery = new URLSearchParams(window.location.search).get('extract');
+    if (fromQuery === 'server' || fromQuery === 'browser' || fromQuery === 'auto') return fromQuery;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const saved = window.localStorage.getItem(EXTRACT_MODE_KEY);
+    if (saved === 'server' || saved === 'browser') return saved;
+  } catch {
+    /* ignore */
+  }
+  return 'auto';
+}
+
 /**
  * Fetch a transcript + video metadata for one URL.
  * @param {string} url
  * @param {{ signal?: AbortSignal }} [options]
  */
 export async function fetchTranscript(url, { signal } = {}) {
+  const parsed = parseVideo(url);
+  if (!parsed) {
+    throw new ApiError(
+      'That does not look like a YouTube video link. Use a youtube.com/watch, youtu.be or YouTube Shorts URL.',
+      { code: 'INVALID_URL', status: 400 },
+    );
+  }
+
+  const mode = resolveExtractMode();
+  if (mode === 'server') return fetchFromServer(url, { signal });
+
+  let browserError = null;
+  try {
+    return await extractInBrowser(parsed.id, { signal });
+  } catch (error) {
+    if (error?.name === 'AbortError' || signal?.aborted) throw error;
+    browserError = error;
+    if (mode === 'browser') throw browserError;
+  }
+
+  try {
+    return await fetchFromServer(url, { signal });
+  } catch (serverError) {
+    if (serverError?.name === 'AbortError' || signal?.aborted) throw serverError;
+    if (DEFINITIVE_CODES.has(serverError?.code)) throw serverError;
+    if (DEFINITIVE_CODES.has(browserError?.code)) throw browserError;
+    // Neither route worked. If there is no backend at all (static hosting),
+    // the mirror message is the useful one; otherwise both are shown in order.
+    if (serverError?.code === 'NO_BACKEND' || serverError?.code === 'NETWORK_ERROR') {
+      throw browserError ?? serverError;
+    }
+    throw browserError ?? serverError;
+  }
+}
+
+async function fetchFromServer(url, { signal } = {}) {
   const base = resolveApiBase();
   let response;
   try {

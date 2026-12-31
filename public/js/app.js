@@ -6,7 +6,7 @@
 
 import { extractLinks, formatTimestamp, watchUrlAt, thumbnailUrl, canonicalWatchUrl } from './links.js';
 import { summarizeTranscript } from './summarizer.js';
-import { fetchTranscript, saveApiBase, getSavedApiBase, resolveApiBase } from './api.js';
+import { fetchTranscript, saveApiBase, getSavedApiBase } from './api.js';
 import { summarizeWithAI, GEMINI_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from './ai.js';
 import { icon } from './icons.js';
 import {
@@ -615,7 +615,7 @@ async function processJob(job) {
   job.status = 'fetching';
   job.error = null;
   job.warning = '';
-  renderLoading(job, 'Fetching captions from YouTube…');
+  renderLoading(job, 'Fetching the video’s captions…');
   updateBatchUI(job.batchId);
 
   try {
@@ -790,6 +790,8 @@ function renderError(job) {
     RATE_LIMITED: 'Too many requests',
     NETWORK_ERROR: 'Could not reach the server',
     NO_BACKEND: 'Analysis server not connected',
+    MIRRORS_UNAVAILABLE: 'Transcript mirrors are not responding',
+    BAD_RESPONSE: 'Unexpected server response',
   };
   const title = titles[error.code] || 'Could not analyze this video';
   const id = escapeHtml(job.id);
@@ -1402,9 +1404,6 @@ function init() {
   restoreDraft();
   updateResultsHeader();
   els.batchBar.hidden = true;
-
-  // Warm up the API server in the background so the first link feels quicker.
-  fetch(`${resolveApiBase()}/api/health`, { headers: { Accept: 'application/json' } }).catch(() => {});
 }
 
 init();

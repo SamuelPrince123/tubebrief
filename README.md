@@ -2,7 +2,9 @@
 
 **Paste one or many YouTube links. Get a clean, timestamped script and a structured summary for each video — separately, side by side, and ready to export.**
 
-TubeBrief is a small full-stack web app: a static frontend (no build step, no framework) plus one Node.js server that reads public YouTube captions and serves the page. It needs **no API keys, no database and no sign-up**. Summaries run for free in your browser; AI summaries are optional.
+TubeBrief is a small web app: a static frontend (no build step, no framework) plus one optional Node.js server. By default the browser reads public captions through community transcript mirrors (Invidious-compatible instances), so the site works as a plain static page — including on GitHub Pages. When it is served by the included Node server, that server is used as a fallback. It needs **no API keys, no database and no sign-up**. Summaries run for free in your browser; AI summaries are optional.
+
+**Live site:** <https://samuelprince123.github.io/tubebrief/> (static frontend; also served by the Node server at <https://tubebrief-w4vr.onrender.com>)
 
 ![TubeBrief home page](docs/screenshot-home.png)
 
@@ -40,13 +42,35 @@ Open **http://localhost:4173** in your browser.
 
 ## Deploy so you can use it from anywhere
 
-The app is a normal Node web service, so it can be hosted for free on [Render](https://render.com) (or any host that runs Node). A **`render.yaml`** blueprint is included.
+There are two free ways to host TubeBrief. They can be used together:
 
-> **Important — GitHub Pages alone is not enough.** The transcript step cannot run purely in a browser: YouTube blocks cross-origin requests to its watch pages and returns empty caption files without a server-generated proof token (PoToken). The frontend is static and could live on GitHub Pages, but it still needs the API server running somewhere. See [Using a separate frontend and API](#using-a-separate-frontend-and-api).
+| Host | What runs there | Needed for |
+| --- | --- | --- |
+| **GitHub Pages** (included workflow) | the static `public/` folder | the public website — extraction runs in the visitor's browser via community mirrors |
+| **Render** (included `render.yaml`) | the Node server + the same static folder | local-style extraction as a fallback, and a single URL for everything |
+
+How extraction is chosen in the browser (`public/js/api.js`):
+
+1. **Mirrors first (default, works everywhere including GitHub Pages).** The page asks public Invidious-compatible API instances — `yt.chocolatemoo53.com` first, then a built-in list, then any healthy instance from the official directory at `api.invidious.io` — for the video's caption list and WebVTT track. Mirrors send `Access-Control-Allow-Origin: *`, so a static page can call them directly. The first working instance is remembered in this browser.
+2. **Node server as fallback.** If the mirrors fail and the page is served by the TubeBrief server (same origin, or the API URL in Settings), the page calls `POST /api/transcript`. Locally on a home connection that server-side path uses YouTube's watch page, a BotGuard PoToken and signed `timedtext` directly.
+
+Force a route with `?extract=browser` (mirrors only) or `?extract=server` (server first) in the page URL.
+
+> **Why not call YouTube directly from the browser?** YouTube's watch/InnerTube endpoints do not send CORS headers, and its caption files need a signed URL. The mirrors exist to bridge exactly that gap. Cloud/datacenter IPs (including Render's) are also frequently bot-checked by YouTube for the direct server path, which is why the browser-mirror route is the default.
+
+### GitHub Pages (the public website)
+
+A workflow at `.github/workflows/pages.yml` publishes `public/` on every push to `main`.
+
+1. Push the project to GitHub (see below).
+2. In the repository: **Settings → Pages → Build and deployment → Source → GitHub Actions** (one-time).
+3. The workflow `Deploy TubeBrief to GitHub Pages` uploads `public/` and deploys it. The site appears at `https://YOUR-USERNAME.github.io/tubebrief/`.
+
+No build step, no server, no keys. The page's Content Security Policy allows `connect-src https:` so it can reach the mirrors and `i.ytimg.com` thumbnails.
 
 ### 1. Put the project on GitHub
 
-This copy is already published at **<https://github.com/SamuelPrince123/tubebrief>** — skip to step 2 to deploy it from there. To publish it under your own account instead, make `youtube-analyzer` its own repository (recommended, because `render.yaml` sits at its root):
+This copy is already published at **<https://github.com/SamuelPrince123/tubebrief>** — skip to step 2 to deploy it from there. To publish it under your own account instead, make `youtube-analyzer` its own repository (recommended, because `render.yaml` and the Pages workflow sit at its root):
 
 ```bash
 cd youtube-analyzer
@@ -63,7 +87,7 @@ Create the empty repository on GitHub first. `node_modules/` and `.tmp/` are ign
 <details>
 <summary>Pushing the folder from the existing parent repository instead</summary>
 
-If you push the parent repository, set **Root Directory** to `youtube-analyzer` when creating the Render service (the Blueprint's `render.yaml` is only auto-detected at the repository root; in that case create the service manually with the settings below).
+If you push the parent repository, set **Root Directory** to `youtube-analyzer` when creating the Render service (the Blueprint's `render.yaml` is only auto-detected at the repository root; in that case create the service manually with the settings below). The Pages workflow also expects `public/` at the repository root.
 
 </details>
 
@@ -89,21 +113,18 @@ Manual setup (without the Blueprint) uses the same values:
 Notes about free hosting:
 
 - Free Render services **sleep after about 15 minutes of inactivity**. The first visit or analysis afterwards waits 30–60 seconds while the service wakes up.
-- Render's servers use datacenter IP addresses. YouTube sometimes shows those IPs a bot check or refuses caption requests. If links start failing for this reason, retry later or run TubeBrief locally on your own connection — see [Troubleshooting](#troubleshooting).
+- Render's servers use datacenter IP addresses, which YouTube often bot-checks. That only affects the server-side fallback (`?extract=server` or a direct call to `POST /api/transcript` from Render); the page itself still works because the browser uses the mirrors on the visitor's own connection.
 - No API keys belong on the server. AI keys are entered in the browser and never reach the TubeBrief server.
 
 ### Using a separate frontend and API
 
-If you want to host the page on GitHub Pages (or anywhere static) and keep the API on Render:
+The GitHub Pages frontend works without any API. If you also run your own TubeBrief server and want it tried after the mirrors fail:
 
-1. Deploy the API as above and note its URL, e.g. `https://tubebrief-xxxx.onrender.com`.
-2. Publish the contents of `public/` with GitHub Pages (or serve `public/` from any static host).
-3. Tell the page where the API lives, in one of three ways:
-   - In the app: **Engine → Settings → Advanced → API server URL** (saved in this browser only).
-   - With a query parameter: `https://YOUR-USER.github.io/tubebrief/?api=https://tubebrief-xxxx.onrender.com`.
-   - By including a small script before `js/app.js` that sets `window.TUBEBRIEF_API_BASE = 'https://…'` (if your static host allows editing the HTML).
+- In the app: **Engine → Settings → Advanced → API server URL** (saved in this browser only), or
+- With a query parameter: `https://YOUR-USER.github.io/tubebrief/?api=https://tubebrief-xxxx.onrender.com`, or
+- By including a small script before `js/app.js` that sets `window.TUBEBRIEF_API_BASE = 'https://…'`.
 
-The API sends `Access-Control-Allow-Origin: *`, so cross-origin calls work. YouTube thumbnails are loaded from `i.ytimg.com`, which the page's Content Security Policy allows. The GitHub Pages copy is only the interface — without the API URL set, “Analyze links” will fail.
+The API sends `Access-Control-Allow-Origin: *`, so cross-origin calls work.
 
 ## Summary engines
 
@@ -144,8 +165,9 @@ The link box keeps a draft in `localStorage` so a reload does not lose pasted li
 ## Limitations (read before filing a bug)
 
 - **Public videos with captions only.** TubeBrief reads YouTube's manual or auto-generated caption track. It does not download audio or transcribe speech itself, so videos with captions disabled, live streams, private, members-only, age-restricted or region-blocked videos cannot be analyzed. The card shows a clear error for these.
-- **YouTube changes things.** Caption extraction relies on YouTube's public watch page and timedtext endpoints, plus a BotGuard PoToken generated locally. It needs no login or cookie, but if YouTube changes its internals or dislikes your network, extraction can stop working until the project is updated.
-- **Datacenter IPs may be challenged.** Running locally on a home connection works reliably in testing. Cloud hosts (Render, etc.) share IP ranges that YouTube sometimes bot-checks; that is a YouTube-side decision, not something the app bypasses.
+- **Mirror availability.** The hosted site reads captions through community-run public mirrors (Invidious-compatible API instances). They are free and need no key, but individual instances go down or get rate-limited. TubeBrief retries several built-in instances, discovers new ones from `api.invidious.io`, remembers the last working one, and cools down failing ones for 5 minutes. If every mirror is down you get a clear “Transcript mirrors are not responding” error with Retry.
+- **YouTube changes things.** Mirror and server extraction both depend on YouTube's public structures (captions list, WebVTT tracks, watch page, BotGuard PoToken). No login or cookie is used, but if YouTube changes its internals extraction can stop working until the project is updated.
+- **Datacenter IPs may be challenged.** The server-side fallback (watch page + PoToken + timedtext) works reliably on a home connection in testing. Cloud hosts such as Render share IP addresses that YouTube often bot-checks; that is why the hosted page tries the browser mirrors first and only falls back to `/api/transcript` when one is configured.
 - **No persistence.** Results live in the browser tab. Export anything you want to keep. The server keeps no database and logs only request lines (status, duration, video ID, cue count).
 - **Rate limiting is in memory.** The API allows 90 transcript requests per minute per IP (honoring `X-Forwarded-For`). Restarting the server resets the counter.
 - **AI output is only as good as the model and key.** Local summaries are extractive and can pick imperfect sentences, especially on noisy auto-generated captions. AI summaries are optional and depend on your provider's quota, pricing and browser CORS policy.
@@ -159,7 +181,7 @@ The link box keeps a draft in `localStorage` so a reload does not lose pasted li
 | Server env | `HOST` | `0.0.0.0` |
 | Settings dialog | Summary engine (Local / AI) | Local |
 | Settings dialog | Summary length (Concise / Balanced / Detailed) | Balanced |
-| Settings dialog → Advanced | API server URL | empty = same origin |
+| Settings dialog → Advanced | API server URL | empty = same origin (used only as fallback after mirrors) |
 
 Everything in the settings dialog is stored per browser:
 
@@ -167,6 +189,8 @@ Everything in the settings dialog is stored per browser:
 | --- | --- |
 | `tubebrief.v1.settings` | engine, length, AI provider, model, base URL, API key (plain text — it stays on your device) |
 | `tubebrief.v1.apiBase` | optional API server URL |
+| `tubebrief.v1.mirror` | last working caption mirror |
+| `tubebrief.v1.extractMode` | optional `browser` / `server` override |
 | `tubebrief.v1.draft` | the current text in the link box |
 
 ## HTTP API
@@ -176,7 +200,7 @@ The server exposes two endpoints. Both return JSON.
 ### `GET /api/health`
 
 ```json
-{ "ok": true, "service": "tubebrief", "version": "1.0.0", "uptimeSeconds": 42 }
+{ "ok": true, "service": "tubebrief", "version": "1.1.0", "uptimeSeconds": 42 }
 ```
 
 ### `POST /api/transcript`
@@ -213,7 +237,7 @@ Success (`200`):
     "wordCount": 3363,
     "charCount": 18854
   },
-  "meta": { "service": "tubebrief", "version": "1.0.0" }
+  "meta": { "service": "tubebrief", "version": "1.1.0" }
 }
 ```
 
@@ -235,6 +259,8 @@ Errors use a consistent shape and never expose stack traces:
 | 504 | `FETCH_TIMEOUT` | YouTube took too long to respond |
 | 500 | `INTERNAL_ERROR` | Unexpected server error (details are logged, not returned) |
 
+The browser client also raises `MIRRORS_UNAVAILABLE` (no public mirror could be reached), `TRANSCRIPT_UNAVAILABLE` (mirrors answered but returned no readable captions), `NETWORK_ERROR` / `NO_BACKEND` (no backend reachable) and `BAD_RESPONSE`. These never come from the server itself.
+
 Example with `curl`:
 
 ```bash
@@ -250,8 +276,9 @@ curl -X POST http://localhost:4173/api/transcript \
 | “This video is unavailable” for a video that plays in your browser | Make sure it is public and not age-restricted or region-blocked; check the link opens the video. Auto-generated captions count. |
 | “This video has no captions” | Captions are disabled for that video. TubeBrief does not download audio to transcribe it. |
 | “YouTube asked this server to verify it is not a bot” / “YouTube did not send back a readable video page” | Wait a minute and press Retry. On a cloud host this can happen intermittently; running locally on a home connection avoids most of it. |
-| Analysis works locally but not on Render | Check the Render logs for the video ID and error code. Free instances may still be waking up; retry once the health check passes. |
-| Page loads but clicking **Analyze links** says the server is unreachable | Open the page from the server (`http://localhost:4173`), or set the API server URL in **Settings → Advanced** if the frontend is hosted separately. |
+| “Transcript mirrors are not responding” | All public caption mirrors failed or are busy. Wait a minute and press Retry; the page tries the built-in list and the official instance directory automatically. Running your own server (`npm start`) and setting its URL in **Settings → Advanced** adds the server-side fallback. |
+| Page loads but clicking **Analyze links** says the server is unreachable | If you rely on the server path, open the page from the server (`http://localhost:4173`), or set the API server URL in **Settings → Advanced**. The default mirror path does not need a server. |
+| Want to test a specific route | Open the site with `?extract=browser` (mirrors only) or `?extract=server` (server first; needs a backend). |
 | AI summary falls back to local every time | Check the warning under the card: invalid key, quota, provider CORS, or unreachable provider. Gemini is the most reliable browser-side option. |
 | Port 4173 is already in use | Start on another port: `PORT=4180 npm start` (PowerShell: `$env:PORT=4180; npm start`). |
 | Fonts look different offline | The page loads Instrument Serif and Manrope from Google Fonts and falls back to system fonts without internet. |
@@ -260,13 +287,14 @@ curl -X POST http://localhost:4173/api/transcript \
 
 ```bash
 npm install          # installs bgutils-js 3.1.1 and jsdom 24.1.3 (the only runtime dependencies)
-npm test             # 30 unit tests: link parsing, summarizer, exports, AI request handling
+npm test             # 40 unit tests: links, summarizer, exports, AI requests, WebVTT parsing & track choice
 npm run smoke        # boots the real server and runs live YouTube checks (needs internet)
 npm run dev          # start with --watch
 ```
 
 - `npm test` needs no internet and no API key.
 - `npm run smoke` calls YouTube for two public videos (`jNQXAC9IVRw`, `8S0FDjFBj8o`) plus error paths; expect roughly 10–20 seconds.
+- The browser mirror path can be exercised from Node with `import { extractInBrowser } from './public/js/browser-extract.js'` (needs internet).
 - Do not upgrade `bgutils-js` blindly: the 3.1.1 API is what `server/youtube.mjs` uses; 4.x changed it.
 
 ### Project structure
@@ -280,7 +308,10 @@ youtube-analyzer/
 │  ├─ favicon.svg, robots.txt
 │  └─ js/
 │     ├─ app.js             Controller: settings, batch queue, rendering, search, exports
-│     ├─ api.js             Fetch wrapper + API base resolution
+│     ├─ api.js             Browser route first (mirrors), then optional /api/transcript fallback
+│     ├─ browser-extract.js Mirror discovery, instance rotation, caption download
+│     ├─ vtt.js             WebVTT parsing (manual + rolling auto-captions), track choice
+│     ├─ errors.js          Shared ApiError type
 │     ├─ links.js           YouTube URL parsing and input de-duplication
 │     ├─ summarizer.js      Local extractive summarizer (TF-IDF + MMR + chapters)
 │     ├─ ai.js              Gemini / OpenAI-compatible AI summaries + validation
@@ -291,8 +322,9 @@ youtube-analyzer/
 │  └─ youtube.mjs           Watch-page parsing, PoToken via bgutils-js, caption download
 ├─ scripts/
 │  └─ smoke-test.mjs        End-to-end smoke test against the real server
-├─ tests/                   node:test unit tests (links, summarizer, format, ai)
+├─ tests/                   node:test unit tests (links, summarizer, format, ai, vtt)
 ├─ docs/                    README screenshots
+├─ .github/workflows/       GitHub Pages deploy workflow (publishes public/)
 ├─ render.yaml              Render Blueprint (free Node web service)
 ├─ package.json             Scripts and two runtime dependencies
 └─ LICENSE                  MIT

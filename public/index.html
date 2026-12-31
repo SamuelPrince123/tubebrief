@@ -374,11 +374,11 @@
           <p class="form-error" id="settingsError" role="alert" hidden></p>
 
           <details class="advanced" id="advancedDetails">
-            <summary>Advanced <span>Use a separately hosted API server</span></summary>
+            <summary>Advanced <span>Use an optional TubeBrief server as fallback</span></summary>
             <label class="field">
               <span>API server URL <em>(optional)</em></span>
               <input id="apiBaseInput" type="url" placeholder="Same site by default — e.g. https://my-tubebrief.onrender.com" autocomplete="off" spellcheck="false" />
-              <small>Leave empty when this page is served by the TubeBrief server. Set it if the frontend is hosted elsewhere (for example GitHub Pages) and the analysis API lives on another domain.</small>
+              <small>TubeBrief normally reads captions straight from public mirrors in your browser, so this can stay empty. Set it only if you run your own TubeBrief server and want it tried when the mirrors fail.</small>
             </label>
           </details>
         </div>
@@ -395,6 +395,6 @@
     <noscript>
       <div class="noscript">TubeBrief needs JavaScript to analyze links. Please enable JavaScript and reload the page.</div>
     </noscript>
-    <script type="module" src="./js/app.js?v=1.0.0"></script>
+    <script type="module" src="./js/app.js?v=1.1.0"></script>
   </body>
 </html>
