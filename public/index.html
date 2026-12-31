@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TubeBrief — Turn YouTube videos into scripts &amp; summaries</title>
+    <meta
+      name="description"
+      content="Paste one or many YouTube links and get a clean, timestamped script and a structured summary for every video — separately, and ready to export."
+    />
+    <meta name="theme-color" content="#0f2019" />
+    <meta property="og:title" content="TubeBrief — Every video, briefly and in full." />
+    <meta
+      property="og:description"
+      content="Paste one or many YouTube links. Get a timestamped script and a structured summary for each video."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+    <link rel="stylesheet" href="./results.css?v=1.0.0" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <div class="hero-shell">
+      <div class="hero-orb hero-orb-one" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-two" aria-hidden="true"></div>
+
+      <header class="site-header container">
+        <a class="brand" href="./" aria-label="TubeBrief home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect width="40" height="40" rx="12" fill="#FF5B35" />
+              <path d="M13 11.5h9.5a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H13a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1Z" fill="#0F2019" />
+              <path d="M11 18.4h18a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H11a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1Z" fill="#F6F1E7" />
+              <path d="M11 25.3h12.5a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H11a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1Z" fill="#0F2019" />
+              <path d="M27.3 13.2l5 2.9a.9.9 0 0 1 0 1.6l-5 2.9a.9.9 0 0 1-1.35-.78v-5.84a.9.9 0 0 1 1.35-.78Z" fill="#D7F27A" />
+            </svg>
+          </span>
+          <span class="brand-name">Tube<span>Brief</span></span>
+          <span class="brand-beta">beta</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a class="nav-link" href="#how-it-works">How it works</a>
+          <button class="nav-engine" id="openSettingsTop" type="button">
+            <span data-icon="sliders"></span>
+            <span class="nav-engine-label">Engine</span>
+            <span class="nav-engine-pill" id="engineLabelTop">Local</span>
+          </button>
+        </nav>
+      </header>
+
+      <section class="hero container">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> YouTube → Script + Summary</p>
+          <h1>Every video,<br /><em>briefly</em> &amp; in full.</h1>
+          <p class="hero-lead">
+            Paste one YouTube link—or twenty. Get a clean, timestamped script and a structured summary for each, kept side by side and ready to export.
+          </p>
+          <ul class="hero-points" role="list">
+            <li><span class="tick" data-icon="check"></span> One brief per link</li>
+            <li><span class="tick" data-icon="check"></span> Full script, timestamped</li>
+            <li><span class="tick" data-icon="check"></span> No sign-up</li>
+          </ul>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-card hero-card-back"></div>
+          <div class="hero-card hero-card-main">
+            <div class="hc-top">
+              <div class="hc-thumb">
+                <span class="hc-thumb-orb"></span>
+                <span class="hc-play"><span data-icon="play"></span></span>
+                <span class="hc-time">18:40</span>
+              </div>
+              <div class="hc-title-wrap">
+                <span class="hc-kicker">Brief #01 · Ready</span>
+                <strong>But what is a neural network?</strong>
+                <span class="hc-sub">3Blue1Brown · 3,363 words</span>
+              </div>
+            </div>
+            <div class="hc-body">
+              <div class="hc-summary">
+                <span class="hc-label">Summary</span>
+                <p class="hc-tldr">
+                  A neural network is a function built from simple layers of neurons. Learning means nudging millions of weights until the output gets closer to the right answer.
+                </p>
+                <ul class="hc-bullets">
+                  <li>Each neuron holds an activation; weights shape how signals flow.</li>
+                  <li>Hidden layers build up edges, then digits, then meaning.</li>
+                  <li>Training tunes weights by lowering a loss function.</li>
+                </ul>
+                <div class="hc-chips"><span>neural networks</span><span>weights</span><span>gradient descent</span></div>
+              </div>
+              <div class="hc-transcript">
+                <span class="hc-label">Full script <i></i></span>
+                <div class="hc-para">
+                  <span class="hc-ts">0:04</span>
+                  <p>This is a 3. It’s sloppily written and rendered at a low resolution of 28×28 pixels, but your brain has no trouble recognizing it…</p>
+                </div>
+                <div class="hc-para">
+                  <span class="hc-ts">0:26</span>
+                  <p>And I want you to take a moment to appreciate how effortlessly you do that.</p>
+                </div>
+                <div class="hc-para hc-para-fade">
+                  <span class="hc-ts">2:14</span>
+                  <p>Each neuron holds a number between zero and one, called its activation…</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="float-chip float-chip-a"><span data-icon="layers"></span> 3 links → 3 separate briefs</div>
+          <div class="float-chip float-chip-b"><span data-icon="sparkles"></span> Local summaries need no API key</div>
+        </div>
+      </section>
+    </div>
+
+    <main id="main">
+      <section class="composer-section container" aria-label="Analyze YouTube links">
+        <form class="composer" id="linkForm" novalidate autocomplete="off">
+          <div class="composer-head">
+            <div>
+              <label class="composer-title" for="linkInput">Paste your YouTube links</label>
+              <p class="composer-sub">One per line, or paste a messy list — we’ll find the videos and remove duplicates.</p>
+            </div>
+            <span class="count-pill" id="inputCount" aria-live="polite">0 links</span>
+          </div>
+
+          <div class="input-wrap">
+            <textarea
+              id="linkInput"
+              class="link-input"
+              rows="5"
+              spellcheck="false"
+              placeholder="https://www.youtube.com/watch?v=aircAruvnKk&#10;https://youtu.be/8S0FDjFBj8o&#10;https://www.youtube.com/shorts/..."
+              aria-describedby="inputFeedback"
+            ></textarea>
+            <div class="input-tools">
+              <button type="button" class="icon-btn subtle" id="pasteBtn" title="Paste from clipboard" aria-label="Paste from clipboard">
+                <span data-icon="clipboard"></span>
+              </button>
+              <button type="button" class="icon-btn subtle" id="clearInputBtn" title="Clear input" aria-label="Clear input" hidden>
+                <span data-icon="x"></span>
+              </button>
+            </div>
+          </div>
+          <div class="input-feedback" id="inputFeedback" aria-live="polite"></div>
+
+          <div class="composer-footer">
+            <div class="composer-controls">
+              <div class="length-control">
+                <span class="control-label" id="lengthLabel">Summary length</span>
+                <div class="segmented" id="lengthControl" role="group" aria-labelledby="lengthLabel">
+                  <button type="button" class="seg-btn" data-length="concise" aria-pressed="false">Concise</button>
+                  <button type="button" class="seg-btn is-active" data-length="balanced" aria-pressed="true">Balanced</button>
+                  <button type="button" class="seg-btn" data-length="detailed" aria-pressed="false">Detailed</button>
+                </div>
+              </div>
+              <button type="button" class="engine-chip" id="engineChip" title="Change summary engine">
+                <span class="engine-chip-dot"></span>
+                <span id="engineChipText">Local engine</span>
+                <span data-icon="chevronDown"></span>
+              </button>
+            </div>
+            <div class="composer-actions">
+              <button type="button" class="btn btn-quiet" id="sampleBtn">Try sample links</button>
+              <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                <span class="btn-label"><span data-icon="sparkles"></span> <span id="analyzeBtnText">Analyze links</span> <span class="btn-arrow" data-icon="arrowRight"></span></span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <ul class="feature-strip" role="list" aria-label="What you get">
+          <li><span class="feature-icon" data-icon="fileText"></span><span><strong>Timestamped script</strong><small>Every word from the captions</small></span></li>
+          <li><span class="feature-icon" data-icon="sparkles"></span><span><strong>Structured summary</strong><small>TL;DR, key points, outline</small></span></li>
+          <li><span class="feature-icon" data-icon="layers"></span><span><strong>Batch analysis</strong><small>One separate brief per link</small></span></li>
+          <li><span class="feature-icon" data-icon="download"></span><span><strong>Easy export</strong><small>Markdown, JSON, clipboard</small></span></li>
+        </ul>
+      </section>
+
+      <section class="results container" id="resultsSection" hidden aria-labelledby="resultsTitle">
+        <div class="results-head">
+          <div class="results-title-wrap">
+            <p class="kicker">Your briefs</p>
+            <h2 id="resultsTitle" tabindex="-1">Analysis results</h2>
+            <p class="results-sub" id="resultsSub">Each link gets its own script and summary.</p>
+          </div>
+          <div class="results-actions" role="group" aria-label="Batch actions">
+            <button class="btn btn-small btn-outline" id="copyAllBtn" type="button" title="Copy all summaries as text">
+              <span data-icon="copy"></span> <span class="btn-text">Copy summaries</span>
+            </button>
+            <button class="btn btn-small btn-outline" id="exportMdBtn" type="button" title="Download all briefs as one Markdown file">
+              <span data-icon="download"></span> <span class="btn-text">Export .md</span>
+            </button>
+            <button class="btn btn-small btn-outline" id="exportJsonBtn" type="button" title="Download all results as JSON">
+              <span data-icon="download"></span> <span class="btn-text">Export .json</span>
+            </button>
+            <button class="btn btn-small btn-danger-ghost" id="clearAllBtn" type="button" title="Clear all results">
+              <span data-icon="trash"></span> <span class="btn-text">Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="batch-bar" id="batchBar">
+          <div class="batch-bar-top">
+            <p class="batch-status" id="batchStatusText" aria-live="polite">Starting…</p>
+            <div class="batch-bar-right">
+              <button class="btn btn-small btn-outline" id="retryFailedBtn" type="button" hidden>
+                <span data-icon="refresh"></span> Retry failed
+              </button>
+              <div class="batch-counts" id="batchCounts" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall progress" id="progressBar">
+            <span class="progress-fill" id="progressFill"></span>
+          </div>
+        </div>
+
+        <div id="resultsList" class="results-list"></div>
+      </section>
+
+      <section class="how container" id="how-it-works" aria-labelledby="howTitle">
+        <div class="how-head">
+          <div>
+            <p class="kicker">How it works</p>
+            <h2 id="howTitle">From link to notes in three steps.</h2>
+          </div>
+          <p class="how-lead">No sign-up, no database, no videos to download. Paste, let it read the captions, then keep the briefs you need.</p>
+        </div>
+
+        <ol class="steps" role="list">
+          <li class="step">
+            <span class="step-num">01</span>
+            <h3>Paste your links</h3>
+            <p>Drop in one link or a whole list — watch pages, Shorts, <code>youtu.be</code> links, even bare video IDs. Duplicates are removed for you.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">02</span>
+            <h3>It reads the captions</h3>
+            <p>Each video gets its own card. TubeBrief pulls the public captions from YouTube, then lays out the summary beside the complete, timestamped script.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">03</span>
+            <h3>Keep what matters</h3>
+            <p>Copy a summary, save a single brief, or export the whole batch as Markdown or JSON. Every timestamp links back to that exact moment on YouTube.</p>
+          </li>
+        </ol>
+
+        <div class="note-grid">
+          <div class="note-card">
+            <span class="note-icon" data-icon="captions"></span>
+            <div>
+              <h4>Captions are required</h4>
+              <p>TubeBrief reads manual or auto-generated captions. It does not download audio, so videos with captions turned off can’t be analyzed yet.</p>
+            </div>
+          </div>
+          <div class="note-card">
+            <span class="note-icon" data-icon="shield"></span>
+            <div>
+              <h4>Your keys stay yours</h4>
+              <p>Local summaries run in your browser. If you switch on AI summaries, your API key is stored only in this browser and sent straight to the provider you pick.</p>
+            </div>
+          </div>
+          <div class="note-card">
+            <span class="note-icon" data-icon="layers"></span>
+            <div>
+              <h4>Two kinds of summary</h4>
+              <p><strong>Local</strong> extracts the strongest lines from the transcript. <strong>AI</strong> writes a fresh summary with action items and an audience note.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark brand-mark-small" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect width="40" height="40" rx="12" fill="#FF5B35" />
+              <path d="M13 11.5h9.5a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H13a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1Z" fill="#0F2019" />
+              <path d="M11 18.4h18a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H11a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1Z" fill="#F6F1E7" />
+              <path d="M11 25.3h12.5a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H11a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1Z" fill="#0F2019" />
+              <path d="M27.3 13.2l5 2.9a.9.9 0 0 1 0 1.6l-5 2.9a.9.9 0 0 1-1.35-.78v-5.84a.9.9 0 0 1 1.35-.78Z" fill="#D7F27A" />
+            </svg>
+          </span>
+          <span class="brand-name">Tube<span>Brief</span></span>
+        </div>
+        <p class="footer-note">Turn videos into notes you’ll actually read. Please respect YouTube’s Terms of Service and creators’ copyright when using transcripts.</p>
+        <p class="footer-meta">No account · No tracking · Local-first</p>
+      </div>
+    </footer>
+
+    <dialog class="modal" id="settingsDialog" aria-labelledby="settingsTitle">
+      <form class="modal-card" id="settingsForm" novalidate>
+        <div class="modal-head">
+          <div>
+            <p class="kicker">Settings</p>
+            <h2 id="settingsTitle">Summary engine</h2>
+          </div>
+          <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Close settings">
+            <span data-icon="x"></span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <fieldset class="engine-picker">
+            <legend class="sr-only">Choose summary engine</legend>
+            <label class="engine-option" data-engine-option="local">
+              <input type="radio" name="engine" value="local" />
+              <span class="engine-option-head">
+                <span class="engine-option-icon"><span data-icon="bolt"></span></span>
+                <span class="engine-option-title"><strong>Local summary</strong><small>Free · private · no API key</small></span>
+                <span class="radio-mark" aria-hidden="true"></span>
+              </span>
+              <span class="engine-option-desc">Pulls the strongest lines straight from the transcript and builds key points, an outline and keywords. Runs in your browser.</span>
+            </label>
+            <label class="engine-option" data-engine-option="ai">
+              <input type="radio" name="engine" value="ai" />
+              <span class="engine-option-head">
+                <span class="engine-option-icon"><span data-icon="sparkles"></span></span>
+                <span class="engine-option-title"><strong>AI summary</strong><small>Rewritten · action items · needs a key</small></span>
+                <span class="radio-mark" aria-hidden="true"></span>
+              </span>
+              <span class="engine-option-desc">A model writes a fresh overview, key points, action items, audience note and outline. Bring a Google Gemini key or any OpenAI-compatible provider.</span>
+            </label>
+          </fieldset>
+
+          <div class="ai-settings" id="aiSettings" hidden>
+            <div class="field-row">
+              <label class="field">
+                <span>Provider</span>
+                <select id="aiProvider">
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI-compatible</option>
+                </select>
+              </label>
+              <label class="field" id="geminiModelField">
+                <span>Model</span>
+                <input id="geminiModel" type="text" placeholder="gemini-2.5-flash" autocomplete="off" spellcheck="false" />
+              </label>
+              <label class="field" id="openaiModelField" hidden>
+                <span>Model</span>
+                <input id="openaiModel" type="text" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false" />
+              </label>
+            </div>
+
+            <label class="field" id="openaiBaseField" hidden>
+              <span>Base URL</span>
+              <input id="openaiBaseUrl" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false" />
+              <small>Use OpenAI or a compatible API (OpenRouter, Groq, a local server…). The provider must allow requests from a browser.</small>
+            </label>
+
+            <div class="field">
+              <label for="aiKey">API key</label>
+              <div class="key-wrap">
+                <input id="aiKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false" />
+                <button type="button" class="icon-btn key-toggle" id="toggleKeyBtn" aria-label="Show API key" aria-pressed="false">
+                  <span id="toggleKeyIcon" data-icon="eye"></span>
+                </button>
+              </div>
+              <small>Stored only in this browser; sent only to the provider. <a id="aiKeyHelpLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a free Gemini key <span data-icon="externalLink"></span></a></small>
+            </div>
+          </div>
+
+          <p class="form-error" id="settingsError" role="alert" hidden></p>
+
+          <details class="advanced" id="advancedDetails">
+            <summary>Advanced <span>Use a separately hosted API server</span></summary>
+            <label class="field">
+              <span>API server URL <em>(optional)</em></span>
+              <input id="apiBaseInput" type="url" placeholder="Same site by default — e.g. https://my-tubebrief.onrender.com" autocomplete="off" spellcheck="false" />
+              <small>Leave empty when this page is served by the TubeBrief server. Set it if the frontend is hosted elsewhere (for example GitHub Pages) and the analysis API lives on another domain.</small>
+            </label>
+          </details>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-quiet" id="cancelSettingsBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-compact"><span data-icon="check"></span> Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+    <noscript>
+      <div class="noscript">TubeBrief needs JavaScript to analyze links. Please enable JavaScript and reload the page.</div>
+    </noscript>
+    <script type="module" src="./js/app.js?v=1.0.0"></script>
+  </body>
+</html>

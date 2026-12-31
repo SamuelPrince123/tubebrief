@@ -1,0 +1,21 @@
+{
+  "name": "tubebrief",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Paste one or many YouTube links and get a clean, timestamped script plus a structured summary for each video.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "test": "node --test tests/links.test.mjs tests/summarizer.test.mjs tests/format.test.mjs tests/ai.test.mjs",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "bgutils-js": "3.1.1",
+    "jsdom": "24.1.3"
+  }
+}
