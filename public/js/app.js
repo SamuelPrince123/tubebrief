@@ -6,7 +6,7 @@
 
 import { extractLinks, formatTimestamp, watchUrlAt, thumbnailUrl, canonicalWatchUrl } from './links.js';
 import { summarizeTranscript } from './summarizer.js';
-import { fetchTranscript, saveApiBase, getSavedApiBase } from './api.js';
+import { fetchTranscript, fetchChannelVideos, saveApiBase, getSavedApiBase } from './api.js';
 import { summarizeWithAI, GEMINI_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from './ai.js';
 import { icon } from './icons.js';
 import {
@@ -50,6 +50,13 @@ const state = {
   currentBatchId: 0,
   batchSeq: 0,
   jobSeq: 0,
+  channel: {
+    loading: false,
+    data: null,
+    videos: [],
+    filter: '',
+    error: '',
+  },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +64,10 @@ const $ = (id) => document.getElementById(id);
 const els = {
   openSettingsTop: $('openSettingsTop'),
   engineLabelTop: $('engineLabelTop'),
+  tabLinks: $('tabLinks'),
+  tabChannel: $('tabChannel'),
+  linkPanel: $('linkForm'),
+  channelPanel: $('channelPanel'),
   linkForm: $('linkForm'),
   linkInput: $('linkInput'),
   inputCount: $('inputCount'),
@@ -69,6 +80,18 @@ const els = {
   sampleBtn: $('sampleBtn'),
   analyzeBtn: $('analyzeBtn'),
   analyzeBtnText: $('analyzeBtnText'),
+  channelInput: $('channelInput'),
+  clearChannelBtn: $('clearChannelBtn'),
+  loadChannelBtn: $('loadChannelBtn'),
+  loadChannelBtnText: $('loadChannelBtnText'),
+  channelCount: $('channelCount'),
+  channelFeedback: $('channelFeedback'),
+  channelStatus: $('channelStatus'),
+  channelResults: $('channelResults'),
+  channelMeta: $('channelMeta'),
+  channelFilter: $('channelFilter'),
+  channelList: $('channelList'),
+  channelListFoot: $('channelListFoot'),
   resultsSection: $('resultsSection'),
   resultsTitle: $('resultsTitle'),
   resultsSub: $('resultsSub'),
@@ -436,6 +459,24 @@ function saveDraftSoon() {
   }, 300);
 }
 
+function looksLikeChannelInput(value) {
+  const raw = String(value || '').trim();
+  if (!raw || raw.includes('\n')) return '';
+  if (/^@[A-Za-z0-9._-]{2,100}$/.test(raw)) return raw;
+  let candidate = raw;
+  if (!/^https?:\/\//i.test(candidate)) candidate = `https://${candidate}`;
+  let url;
+  try { url = new URL(candidate); } catch { return ''; }
+  const host = url.hostname.replace(/^www\.|^m\./i, '').toLowerCase();
+  if (host !== 'youtube.com' && host !== 'youtube-nocookie.com') return '';
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (/^\/(watch|shorts|embed|live|playlist)$/.test(path) || /^\/shorts\//.test(path) || /^\/embed\//.test(path) || /^\/live\//.test(path)) return '';
+  if (/^\/@[A-Za-z0-9._-]{2,100}(?:\/.*)?$/.test(path)) return raw;
+  if (/^\/channel\/UC[A-Za-z0-9_-]{22}(?:\/.*)?$/.test(path)) return raw;
+  if (/^\/(user|c)\/[A-Za-z0-9._-]+(?:\/.*)?$/.test(path)) return raw;
+  return '';
+}
+
 function updateInputState({ keepHint = false } = {}) {
   const raw = els.linkInput.value;
   const parsed = extractLinks(raw);
@@ -446,6 +487,7 @@ function updateInputState({ keepHint = false } = {}) {
   els.clearInputBtn.hidden = raw.length === 0;
 
   const parts = [];
+  const channelCandidate = count === 0 ? looksLikeChannelInput(raw) : '';
   if (raw.trim() === '') {
     if (!keepHint) {
       parts.push('<span>Works with youtube.com, youtu.be, Shorts, live and embed links — or just paste video IDs.</span>');
@@ -453,13 +495,16 @@ function updateInputState({ keepHint = false } = {}) {
   } else {
     if (count > 0) {
       parts.push(`<span class="fb-ok">${icon('check')} ${count} video${count === 1 ? '' : 's'} ready</span>`);
+    } else if (channelCandidate) {
+      parts.push(`<span class="fb-warn">${icon('info')} This looks like a channel link. Switch to <strong>Channel videos</strong> to load all its videos.</span>`);
+      parts.push('<button type="button" class="btn btn-small btn-outline" data-action="switch-to-channel" style="margin-left:8px;vertical-align:middle;">Load channel videos</button>');
     } else {
       parts.push(`<span class="fb-error">${icon('alertCircle')} No valid YouTube links found yet</span>`);
     }
     if (parsed.duplicates > 0) {
       parts.push(`<span>${parsed.duplicates} duplicate${parsed.duplicates === 1 ? '' : 's'} skipped</span>`);
     }
-    if (parsed.invalid.length > 0) {
+    if (parsed.invalid.length > 0 && !channelCandidate) {
       const labels = parsed.invalid.slice(0, 3).map((item) => {
         const text = String(item.raw).replace(/\s+/g, ' ').trim();
         const short = text.length > 30 ? `${text.slice(0, 30)}…` : text;
@@ -472,7 +517,7 @@ function updateInputState({ keepHint = false } = {}) {
   }
 
   els.inputFeedback.innerHTML = parts.join('');
-  els.linkInput.classList.toggle('is-invalid', raw.trim() !== '' && count === 0);
+  els.linkInput.classList.toggle('is-invalid', raw.trim() !== '' && count === 0 && !channelCandidate);
   return parsed;
 }
 
@@ -495,6 +540,282 @@ function clearInput() {
   }
   updateInputState();
   els.linkInput.focus();
+}
+
+/* ------------------------------------------------------------------ */
+/* Channel mode                                                        */
+/* ------------------------------------------------------------------ */
+
+function setMode(mode) {
+  const isChannel = mode === 'channel';
+  els.tabLinks.classList.toggle('is-active', !isChannel);
+  els.tabChannel.classList.toggle('is-active', isChannel);
+  els.tabLinks.setAttribute('aria-selected', String(!isChannel));
+  els.tabChannel.setAttribute('aria-selected', String(isChannel));
+  els.linkPanel.hidden = isChannel;
+  els.channelPanel.hidden = !isChannel;
+  if (isChannel) {
+    els.channelInput?.focus({ preventScroll: true });
+  } else {
+    els.linkInput?.focus({ preventScroll: true });
+  }
+}
+
+function setChannelLoading(loading) {
+  state.channel.loading = loading;
+  els.loadChannelBtn.disabled = loading;
+  els.loadChannelBtn.classList.toggle('is-loading', loading);
+  els.loadChannelBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
+  els.loadChannelBtnText.textContent = loading ? 'Loading…' : 'Load videos';
+  els.channelInput.disabled = loading;
+}
+
+function showChannelStatus(message, tone = 'info') {
+  els.channelStatus.hidden = false;
+  els.channelStatus.className = `channel-status${tone === 'error' ? ' is-error' : tone === 'loading' ? ' is-loading' : ''}`;
+  if (tone === 'loading') {
+    els.channelStatus.innerHTML = `<span class="spin" aria-hidden="true"></span><span>${escapeHtml(message)}</span>`;
+  } else {
+    els.channelStatus.textContent = message;
+  }
+}
+
+function hideChannelStatus() {
+  els.channelStatus.hidden = true;
+  els.channelStatus.className = 'channel-status';
+  els.channelStatus.innerHTML = '';
+}
+
+function channelVideoIsAnalyzed(videoId) {
+  return state.jobs.some((job) => job.videoId === videoId && (job.status === 'done' || job.status === 'fetching' || job.status === 'summarizing' || job.status === 'queued'));
+}
+
+function refreshChannelListIfNeeded() {
+  if (state.channel.data && !els.channelPanel.hidden) {
+    // Update action labels without full re-render jank by re-rendering; list is small enough.
+    renderChannelList();
+  } else if (state.channel.data) {
+    // keep state in sync; cheap
+    renderChannelList();
+  }
+}
+
+function renderChannelList() {
+  const { data, filter } = state.channel;
+  const videos = Array.isArray(state.channel.videos) ? state.channel.videos : [];
+  const q = String(filter || '').trim().toLowerCase();
+  const filtered = q
+    ? videos.filter((v) => (v.title || '').toLowerCase().includes(q) || (v.videoId || v.id || '').toLowerCase().includes(q))
+    : videos;
+
+  els.channelCount.textContent = `${videos.length} video${videos.length === 1 ? '' : 's'}`;
+  els.channelCount.classList.toggle('has-links', videos.length > 0);
+
+  if (!data) {
+    els.channelResults.hidden = true;
+    els.channelList.innerHTML = '';
+    els.channelListFoot.textContent = '';
+    return;
+  }
+
+  els.channelResults.hidden = false;
+
+  const channel = data.channel || {};
+  const name = escapeHtml(channel.name || 'YouTube channel');
+  const pageUrl = escapeHtml(channel.url || channel.pageUrl || '#');
+  const avatar = channel.avatar
+    ? `<img class="channel-avatar" src="${escapeHtml(channel.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
+    : `<span class="channel-avatar" aria-hidden="true"></span>`;
+  const subParts = [];
+  if (channel.handle) subParts.push(escapeHtml(channel.handle.startsWith('@') ? channel.handle : `@${channel.handle}`));
+  subParts.push(`${videos.length} video${videos.length === 1 ? '' : 's'} loaded`);
+  if (data.truncated) subParts.push('showing first results');
+
+  els.channelMeta.innerHTML = `
+    ${avatar}
+    <div class="channel-meta-text">
+      <a class="channel-name" href="${pageUrl}" target="_blank" rel="noopener noreferrer">${name}</a>
+      <span class="channel-sub">${subParts.join(' · ')}</span>
+    </div>`;
+
+  if (!filtered.length) {
+    els.channelList.innerHTML = `<div class="channel-empty">${q ? 'No videos match this filter.' : 'No videos found on this channel.'}</div>`;
+    els.channelListFoot.textContent = q ? `0 of ${videos.length} videos shown.` : '';
+    return;
+  }
+
+  const rows = filtered.map((video, i) => {
+    const id = escapeHtml(video.id);
+    const title = escapeHtml(video.title || 'Untitled video');
+    const thumb = escapeHtml(video.thumbnail || thumbnailUrl(video.id));
+    const dur = video.duration ? escapeHtml(video.duration) : '';
+    const analyzed = channelVideoIsAnalyzed(video.id);
+    const metaBits = [];
+    if (video.published) metaBits.push(`<span>${escapeHtml(video.published)}</span>`);
+    if (video.viewText) metaBits.push(`<span>${escapeHtml(video.viewText)}</span>`);
+    else if (video.views) metaBits.push(`<span>${escapeHtml(formatViews(video.views))}</span>`);
+    const meta = metaBits.length ? `<span class="cv-meta">${metaBits.join('')}</span>` : '';
+    const actionLabel = analyzed ? 'Open brief' : 'Analyze';
+    const actionIcon = analyzed ? 'check' : 'sparkles';
+    const index = i + 1;
+    return `
+      <button type="button" class="channel-video${analyzed ? ' is-analyzed' : ''}" role="listitem" data-action="analyze-channel-video" data-video-id="${id}" data-title="${title}" aria-label="Analyze ${title}">
+        <span class="cv-index" aria-hidden="true">${index}</span>
+        <span class="cv-thumb">
+          <img src="${thumb}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          ${dur ? `<span class="cv-dur">${dur}</span>` : ''}
+        </span>
+        <span class="cv-body">
+          <span class="cv-title">${title}</span>
+          ${meta}
+        </span>
+        <span class="cv-action">${icon(actionIcon)} <span>${actionLabel}</span></span>
+      </button>`;
+  }).join('');
+
+  els.channelList.innerHTML = rows;
+  const shown = filtered.length;
+  const total = videos.length;
+  const note = data.truncated ? ' (channel has more videos; showing the first loaded batch)' : '';
+  els.channelListFoot.textContent = q
+    ? `Showing ${shown} of ${total} videos${note}. Click a video to generate its summary and script.`
+    : `${total} videos${note}. Click a video to generate its summary and script.`;
+}
+
+async function loadChannel() {
+  if (state.channel.loading) return;
+  const raw = String(els.channelInput.value || '').trim();
+  if (!raw) {
+    showChannelStatus('Paste a YouTube channel link or @handle first.', 'error');
+    els.channelInput.focus();
+    return;
+  }
+
+  setChannelLoading(true);
+  hideChannelStatus();
+  els.channelResults.hidden = true;
+  showChannelStatus('Loading channel videos… This can take a moment for large channels.', 'loading');
+
+  try {
+    const data = await fetchChannelVideos(raw, { limit: 500 });
+    const videos = Array.isArray(data.videos) ? data.videos : [];
+    // normalize id field
+    state.channel.data = data;
+    state.channel.videos = videos.map((v) => ({
+      id: v.id,
+      title: v.title || 'Untitled video',
+      thumbnail: v.thumbnail || thumbnailUrl(v.id),
+      duration: v.duration || '',
+      lengthSeconds: v.lengthSeconds || 0,
+      views: v.views || 0,
+      viewText: v.viewText || '',
+      published: v.published || '',
+      url: v.url || canonicalWatchUrl(v.id),
+    }));
+    state.channel.filter = '';
+    els.channelFilter.value = '';
+    hideChannelStatus();
+    renderChannelList();
+    if (state.channel.videos.length) {
+      toast(`Loaded ${state.channel.videos.length} videos from ${data.channel?.name || 'channel'}.`);
+    }
+  } catch (error) {
+    state.channel.data = null;
+    state.channel.videos = [];
+    renderChannelList();
+    const msg = cleanErrorMessage(error) || 'Could not load this channel.';
+    showChannelStatus(msg, 'error');
+  } finally {
+    setChannelLoading(false);
+  }
+}
+
+function handleAnalyzeChannelVideo(videoId) {
+  const video = state.channel.videos.find((v) => v.id === videoId);
+  if (!video) return;
+
+  // If already analyzed or in progress, scroll to the existing card.
+  const existing = state.jobs.find((job) => job.videoId === videoId);
+  if (existing) {
+    const card = cardEl(existing);
+    if (card) {
+      card.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+      card.classList.add('is-flash');
+      setTimeout(() => card.classList.remove('is-flash'), 1200);
+      if (existing.status === 'done') {
+        toast('This video already has a brief below.', 'info');
+      } else if (existing.status === 'error') {
+        // retry
+        if (!state.running) {
+          const batchId = state.currentBatchId || existing.batchId || ++state.batchSeq;
+          existing.batchId = batchId;
+          existing.status = 'queued';
+          existing.error = null;
+          mountCard(existing, skeletonHtml(existing, 'Queued for retry…'));
+          els.batchBar.hidden = false;
+          updateResultsHeader();
+          updateBatchUI(batchId);
+          void runBatch(batchId);
+        }
+      } else {
+        toast('This video is already being analyzed.', 'info');
+      }
+      return;
+    }
+  }
+
+  // Create a single-job batch for this video.
+  const batchId = state.currentBatchId && state.running ? state.currentBatchId : ++state.batchSeq;
+  state.currentBatchId = batchId;
+  const job = {
+    id: `job-${++state.jobSeq}`,
+    batchId,
+    url: video.url || canonicalWatchUrl(video.id),
+    videoId: video.id,
+    startSeconds: 0,
+    status: 'queued',
+    result: null,
+    summary: null,
+    localSummary: null,
+    warning: '',
+    error: null,
+    query: '',
+    createdAt: Date.now(),
+  };
+  state.jobs.push(job);
+  els.resultsSection.hidden = false;
+  els.batchBar.hidden = false;
+  mountCard(job, skeletonHtml(job, 'Queued…'));
+  updateResultsHeader();
+  updateBatchUI(batchId);
+
+  // Update the channel list row state
+  renderChannelList();
+
+  // Scroll to the new card
+  requestAnimationFrame(() => {
+    const card = cardEl(job);
+    if (card) card.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  // If a batch is already running, the worker will not pick this up automatically
+  // because runBatch captured its queue. So we handle it: if not running, start; if running, run a single-job runner.
+  if (!state.running) {
+    void runBatch(batchId);
+  } else {
+    void runSingleJob(job);
+  }
+}
+
+async function runSingleJob(job) {
+  // Run one job without interfering with the main batch scheduler.
+  // We mark running only if nothing else is; but main batch owns running flag.
+  // Just process it directly; processJob updates UI/batch counts.
+  updateBatchUI(job.batchId);
+  await processJob(job);
+  updateBatchUI(job.batchId, !state.running);
+  updateResultsHeader();
+  renderChannelList();
 }
 
 /* ------------------------------------------------------------------ */
@@ -675,6 +996,7 @@ async function processJob(job) {
     renderDone(job);
     updateBatchUI(job.batchId);
     updateResultsHeader();
+    refreshChannelListIfNeeded();
   } catch (error) {
     if (!state.jobs.includes(job)) return;
     if (error?.name === 'AbortError') return;
@@ -686,6 +1008,7 @@ async function processJob(job) {
     renderError(job);
     updateBatchUI(job.batchId);
     updateResultsHeader();
+    refreshChannelListIfNeeded();
   }
 }
 
@@ -1204,7 +1527,49 @@ function jumpToTime(job, start) {
 /* ------------------------------------------------------------------ */
 
 function bindEvents() {
+  // Mode tabs
+  els.tabLinks.addEventListener('click', () => setMode('links'));
+  els.tabChannel.addEventListener('click', () => setMode('channel'));
+
+  // Channel
+  els.loadChannelBtn.addEventListener('click', loadChannel);
+  els.channelInput.addEventListener('input', () => {
+    els.clearChannelBtn.hidden = !els.channelInput.value;
+  });
+  els.channelInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      loadChannel();
+    }
+  });
+  els.clearChannelBtn.addEventListener('click', () => {
+    els.channelInput.value = '';
+    els.clearChannelBtn.hidden = true;
+    els.channelInput.focus();
+  });
+  els.channelFilter.addEventListener('input', () => {
+    state.channel.filter = els.channelFilter.value || '';
+    renderChannelList();
+  });
+  els.channelList.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-action="analyze-channel-video"]');
+    if (!btn) return;
+    const videoId = btn.getAttribute('data-video-id');
+    if (videoId) handleAnalyzeChannelVideo(videoId);
+  });
+
   // Input box
+  els.inputFeedback.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-action="switch-to-channel"]');
+    if (!btn) return;
+    const raw = els.linkInput.value.trim();
+    setMode('channel');
+    if (raw) {
+      els.channelInput.value = raw;
+      els.clearChannelBtn.hidden = false;
+      loadChannel();
+    }
+  });
   els.linkInput.addEventListener('input', () => {
     updateInputState();
     saveDraftSoon();

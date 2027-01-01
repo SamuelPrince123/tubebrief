@@ -179,3 +179,60 @@ async function fetchFromServer(url, { signal } = {}) {
     status: response.status,
   });
 }
+
+/**
+ * Fetch the list of videos for a YouTube channel.
+ * This requires the TubeBrief server (local npm start / deployed server).
+ * @param {string} url Channel URL, @handle, or channel ID
+ * @param {{ signal?: AbortSignal, limit?: number }} [options]
+ */
+export async function fetchChannelVideos(url, { signal, limit = 500 } = {}) {
+  const base = resolveApiBase();
+  let response;
+  try {
+    response = await fetch(`${base}/api/channel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, limit }),
+      signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw new ApiError(
+      'Could not reach the TubeBrief server. Channel loading needs the server running (use "npm start" locally, or set your server URL in Settings > Advanced).',
+      { code: 'NETWORK_ERROR' },
+    );
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  let data = null;
+  if (contentType.includes('application/json')) {
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+  }
+
+  if (response.ok && data?.ok) return data;
+
+  if (!data) {
+    if (response.status === 404 || response.status === 405) {
+      throw new ApiError(
+        base
+          ? 'The server at that address does not support channel loading. Make sure it is a TubeBrief server with the latest version.'
+          : 'Channel loading needs the TubeBrief server. Run the app with "npm start" and open it at http://localhost:4173 (or deploy the server).',
+        { code: 'NO_BACKEND', status: response.status },
+      );
+    }
+    throw new ApiError(`The server returned an unexpected response (HTTP ${response.status}).`, {
+      code: 'BAD_RESPONSE',
+      status: response.status,
+    });
+  }
+
+  throw new ApiError(data?.error?.message || `The server returned an error (HTTP ${response.status}).`, {
+    code: data?.error?.code || 'HTTP_ERROR',
+    status: response.status,
+  });
+}

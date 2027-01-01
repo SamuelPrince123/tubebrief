@@ -123,60 +123,124 @@
 
     <main id="main">
       <section class="composer-section container" aria-label="Analyze YouTube links">
-        <form class="composer" id="linkForm" novalidate autocomplete="off">
-          <div class="composer-head">
-            <div>
-              <label class="composer-title" for="linkInput">Paste your YouTube links</label>
-              <p class="composer-sub">One per line, or paste a messy list — we’ll find the videos and remove duplicates.</p>
-            </div>
-            <span class="count-pill" id="inputCount" aria-live="polite">0 links</span>
+        <div class="composer">
+          <div class="mode-tabs" role="tablist" aria-label="Input mode">
+            <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" aria-controls="linksPanel" id="tabLinks" data-mode="links">
+              <span data-icon="link"></span> Video links
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" aria-controls="channelPanel" id="tabChannel" data-mode="channel">
+              <span data-icon="layers"></span> Channel videos
+            </button>
           </div>
 
-          <div class="input-wrap">
-            <textarea
-              id="linkInput"
-              class="link-input"
-              rows="5"
-              spellcheck="false"
-              placeholder="https://www.youtube.com/watch?v=aircAruvnKk&#10;https://youtu.be/8S0FDjFBj8o&#10;https://www.youtube.com/shorts/..."
-              aria-describedby="inputFeedback"
-            ></textarea>
-            <div class="input-tools">
-              <button type="button" class="icon-btn subtle" id="pasteBtn" title="Paste from clipboard" aria-label="Paste from clipboard">
-                <span data-icon="clipboard"></span>
-              </button>
-              <button type="button" class="icon-btn subtle" id="clearInputBtn" title="Clear input" aria-label="Clear input" hidden>
-                <span data-icon="x"></span>
-              </button>
+          <form id="linkForm" class="mode-panel" role="tabpanel" aria-labelledby="tabLinks" data-panel="links" novalidate autocomplete="off">
+            <div class="composer-head">
+              <div>
+                <label class="composer-title" for="linkInput">Paste your YouTube links</label>
+                <p class="composer-sub">One per line, or paste a messy list &mdash; we&rsquo;ll find the videos and remove duplicates.</p>
+              </div>
+              <span class="count-pill" id="inputCount" aria-live="polite">0 links</span>
             </div>
-          </div>
-          <div class="input-feedback" id="inputFeedback" aria-live="polite"></div>
 
-          <div class="composer-footer">
-            <div class="composer-controls">
-              <div class="length-control">
-                <span class="control-label" id="lengthLabel">Summary length</span>
-                <div class="segmented" id="lengthControl" role="group" aria-labelledby="lengthLabel">
-                  <button type="button" class="seg-btn" data-length="concise" aria-pressed="false">Concise</button>
-                  <button type="button" class="seg-btn is-active" data-length="balanced" aria-pressed="true">Balanced</button>
-                  <button type="button" class="seg-btn" data-length="detailed" aria-pressed="false">Detailed</button>
+            <div class="input-wrap">
+              <textarea
+                id="linkInput"
+                class="link-input"
+                rows="5"
+                spellcheck="false"
+                placeholder="https://www.youtube.com/watch?v=aircAruvnKk&#10;https://youtu.be/8S0FDjFBj8o&#10;https://www.youtube.com/shorts/..."
+                aria-describedby="inputFeedback"
+              ></textarea>
+              <div class="input-tools">
+                <button type="button" class="icon-btn subtle" id="pasteBtn" title="Paste from clipboard" aria-label="Paste from clipboard">
+                  <span data-icon="clipboard"></span>
+                </button>
+                <button type="button" class="icon-btn subtle" id="clearInputBtn" title="Clear input" aria-label="Clear input" hidden>
+                  <span data-icon="x"></span>
+                </button>
+              </div>
+            </div>
+            <div class="input-feedback" id="inputFeedback" aria-live="polite"></div>
+
+            <div class="composer-footer">
+              <div class="composer-controls">
+                <div class="length-control">
+                  <span class="control-label" id="lengthLabel">Summary length</span>
+                  <div class="segmented" id="lengthControl" role="group" aria-labelledby="lengthLabel">
+                    <button type="button" class="seg-btn" data-length="concise" aria-pressed="false">Concise</button>
+                    <button type="button" class="seg-btn is-active" data-length="balanced" aria-pressed="true">Balanced</button>
+                    <button type="button" class="seg-btn" data-length="detailed" aria-pressed="false">Detailed</button>
+                  </div>
+                </div>
+                <button type="button" class="engine-chip" id="engineChip" title="Change summary engine">
+                  <span class="engine-chip-dot"></span>
+                  <span id="engineChipText">Local engine</span>
+                  <span data-icon="chevronDown"></span>
+                </button>
+              </div>
+              <div class="composer-actions">
+                <button type="button" class="btn btn-quiet" id="sampleBtn">Try sample links</button>
+                <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                  <span class="btn-label"><span data-icon="sparkles"></span> <span id="analyzeBtnText">Analyze links</span> <span class="btn-arrow" data-icon="arrowRight"></span></span>
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div id="channelPanel" class="mode-panel" role="tabpanel" aria-labelledby="tabChannel" data-panel="channel" hidden>
+            <div class="composer-head">
+              <div>
+                <label class="composer-title" for="channelInput">Load a YouTube channel</label>
+                <p class="composer-sub">Paste a channel link or <code>@handle</code>. We&rsquo;ll list the videos &mdash; then click any video to generate its summary and script.</p>
+              </div>
+              <span class="count-pill" id="channelCount" aria-live="polite">0 videos</span>
+            </div>
+
+            <div class="channel-row">
+              <div class="input-wrap channel-input-wrap">
+                <span class="channel-input-icon" data-icon="search"></span>
+                <input
+                  id="channelInput"
+                  class="channel-input"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="https://www.youtube.com/@ChannelName  or  @ChannelName"
+                  aria-describedby="channelFeedback"
+                />
+                <div class="input-tools channel-input-tools">
+                  <button type="button" class="icon-btn subtle" id="clearChannelBtn" title="Clear" aria-label="Clear channel input" hidden>
+                    <span data-icon="x"></span>
+                  </button>
                 </div>
               </div>
-              <button type="button" class="engine-chip" id="engineChip" title="Change summary engine">
-                <span class="engine-chip-dot"></span>
-                <span id="engineChipText">Local engine</span>
-                <span data-icon="chevronDown"></span>
-              </button>
-            </div>
-            <div class="composer-actions">
-              <button type="button" class="btn btn-quiet" id="sampleBtn">Try sample links</button>
-              <button type="submit" class="btn btn-primary" id="analyzeBtn">
-                <span class="btn-label"><span data-icon="sparkles"></span> <span id="analyzeBtnText">Analyze links</span> <span class="btn-arrow" data-icon="arrowRight"></span></span>
+              <button type="button" class="btn btn-primary btn-compact" id="loadChannelBtn">
+                <span class="btn-label"><span data-icon="download"></span> <span id="loadChannelBtnText">Load videos</span></span>
                 <span class="btn-spinner" aria-hidden="true"></span>
               </button>
             </div>
+            <div class="input-feedback" id="channelFeedback" aria-live="polite">
+              <span>Tip: use a channel URL like <code>youtube.com/@veritasium</code> or a <code>/channel/UC...</code> link. Loading needs the TubeBrief server running.</span>
+            </div>
+
+            <div class="channel-status" id="channelStatus" aria-live="polite" hidden></div>
+
+            <div class="channel-results" id="channelResults" hidden>
+              <div class="channel-results-head">
+                <div class="channel-meta" id="channelMeta"></div>
+                <div class="channel-results-actions">
+                  <label class="channel-filter">
+                    <span data-icon="search"></span>
+                    <input id="channelFilter" type="text" placeholder="Filter videos" aria-label="Filter videos" autocomplete="off" spellcheck="false" />
+                  </label>
+                </div>
+              </div>
+              <div class="channel-list" id="channelList" role="list" aria-label="Channel videos"></div>
+              <div class="channel-list-foot" id="channelListFoot" aria-live="polite"></div>
+            </div>
           </div>
-        </form>
+        </div>
 
         <ul class="feature-strip" role="list" aria-label="What you get">
           <li><span class="feature-icon" data-icon="fileText"></span><span><strong>Timestamped script</strong><small>Every word from the captions</small></span></li>

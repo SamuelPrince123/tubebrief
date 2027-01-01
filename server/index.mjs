@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TubeBrief server: static frontend + /api/transcript.
  * Zero web-framework dependencies: just Node's http module, bgutils-js and jsdom.
  */
@@ -9,6 +9,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractVideo, AppError } from './youtube.mjs';
+import { listChannelVideos } from './channel.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -238,6 +239,77 @@ async function handleApi(req, res, url, context) {
     return;
   }
 
+  if (url.pathname === '/api/channel') {
+    if (req.method !== 'POST') {
+      sendApiError(res, 405, 'METHOD_NOT_ALLOWED', 'Use POST with a JSON body: { "url": "..." }.', {
+        ...cors,
+        Allow: 'POST, OPTIONS',
+      });
+      return;
+    }
+
+    if (context.rateLimit.enabled) {
+      const limit = context.rateLimiter.consume(clientKey(req));
+      if (!limit.allowed) {
+        sendApiError(
+          res,
+          429,
+          'RATE_LIMITED',
+          `Too many requests. Please wait ${limit.retryAfterSeconds} seconds and try again.`,
+          { ...cors, 'Retry-After': String(limit.retryAfterSeconds) },
+        );
+        return;
+      }
+    }
+
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (error) {
+      if (error instanceof AppError) {
+        sendApiError(res, error.status, error.code, error.message, cors);
+      } else {
+        sendApiError(res, 400, 'BAD_REQUEST', 'Could not read the request body.', cors);
+      }
+      return;
+    }
+
+    const target = typeof body.url === 'string' ? body.url.trim() : '';
+    if (!target) {
+      sendApiError(res, 400, 'INVALID_CHANNEL', 'Paste a YouTube channel link, @handle, or channel ID.', cors);
+      return;
+    }
+    if (target.length > 2048) {
+      sendApiError(res, 400, 'INVALID_CHANNEL', 'That link is too long to be a valid channel URL.', cors);
+      return;
+    }
+
+    const limitCount = Math.max(1, Math.min(Number(body.limit) || 500, 1000));
+    const startedAt = Date.now();
+    try {
+      const result = await listChannelVideos(target, { limit: limitCount });
+      context.log(
+        `POST /api/channel 200 ${Date.now() - startedAt}ms (${result.channel?.name || target}, ${result.total} videos)`,
+      );
+      sendJson(res, 200, { ok: true, ...result, meta: { service: 'tubebrief', version: VERSION } }, cors);
+    } catch (error) {
+      if (error instanceof AppError) {
+        context.log(`POST /api/channel ${error.status} ${error.code} ${Date.now() - startedAt}ms`);
+        sendApiError(res, error.status, error.code, error.message, cors);
+      } else {
+        context.error(`Unexpected channel error: ${error?.stack || error}`);
+        sendApiError(
+          res,
+          500,
+          'INTERNAL_ERROR',
+          'Something went wrong while loading this channel. Please try again.',
+          cors,
+        );
+      }
+    }
+    return;
+  }
+
   sendApiError(res, 404, 'NOT_FOUND', 'Unknown API endpoint.', cors);
 }
 
@@ -388,3 +460,5 @@ if (isMain) {
 }
 
 export { RateLimiter };
+
+
